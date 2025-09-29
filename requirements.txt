@@ -1,7 +1,6 @@
 python-telegram-bot
 python-telegram-bot[job-queue]
 python-dotenv
-pyodbc
 mysql-connector-python
 pandas
 matplotlib
