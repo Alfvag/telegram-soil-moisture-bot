@@ -1,5 +1,5 @@
 from dotenv import load_dotenv
-import pyodbc
+import mysql.connector
 import os
 
 load_dotenv()
@@ -10,16 +10,12 @@ def get_connection():
     user = os.getenv("DB_USER", "")
     password = os.getenv("DB_PASSWORD", "")
 
-    connection_string = (
-        "DRIVER=MySQL ODBC 9.4 ANSI Driver;" +
-        f"SERVER={server};" +
-        f"DATABASE={database};" +
-        f"UID={user};" +
-        f"PWD={password};" +
-        "charset=utf8mb4;"
+    return mysql.connector.connect(
+        host=server, 
+        database=database, 
+        user=user, 
+        password=password
     )
-
-    return pyodbc.connect(str(connection_string))
 
 def query_data():
     plants = get_plants()
@@ -32,7 +28,7 @@ def query_data():
         for plant in plants:
             print(plant)
 
-            cursor.execute("SELECT plant_name, moisture, timestamp FROM moisturelog WHERE plant_name = ? ORDER BY timestamp DESC LIMIT 200", (plant,))
+            cursor.execute("SELECT plant_name, moisture, timestamp FROM moisturelog WHERE plant_name = %s ORDER BY timestamp DESC LIMIT 200", (plant,))
             rows = cursor.fetchall()
             
             # Create a dictionary for this plant's data
@@ -54,7 +50,7 @@ def query_data():
             result.append(plant_data)
 
         return result
-    except pyodbc.Error as e:
+    except mysql.connector.Error as e:
         print("Error querying data:", e)
         return []
     finally:
@@ -74,7 +70,7 @@ def get_plants():
             result.append(row[0])
 
         return result
-    except pyodbc.Error as e:
+    except mysql.connector.Error as e:
         print("Error querying data:", e)
         return []
     finally:
@@ -85,10 +81,10 @@ def add_subscriber(chat_id):
 
     try:
         cursor = conn.cursor()
-        cursor.execute("INSERT INTO subscribers (chat_id) VALUES (?)", (str(chat_id),))
+        cursor.execute("INSERT INTO subscribers (chat_id) VALUES (%s)", (str(chat_id),))
         conn.commit()
         return True
-    except pyodbc.Error as e:
+    except mysql.connector.Error as e:
         print("Error querying data:", e)
         return False
     finally:
@@ -99,7 +95,7 @@ def remove_subscriber(chat_id):
 
     try:
         cursor = conn.cursor()
-        cursor.execute("DELETE FROM subscribers WHERE chat_id = ?", (str(chat_id),))
+        cursor.execute("DELETE FROM subscribers WHERE chat_id = %s", (str(chat_id),))
         conn.commit()
         
         row = cursor.rowcount
@@ -108,7 +104,7 @@ def remove_subscriber(chat_id):
         else:
             return True
 
-    except pyodbc.Error as e:
+    except mysql.connector.Error as e:
         print("Error querying data:", e)
         return False
     finally:
@@ -119,14 +115,14 @@ def is_subscriber(chat_id):
 
     try:
         cursor = conn.cursor()
-        cursor.execute("SELECT chat_id FROM subscribers WHERE chat_id = ?", (str(chat_id)))
+        cursor.execute("SELECT chat_id FROM subscribers WHERE chat_id = %s", (str(chat_id),))
         row = cursor.fetchone()
 
         if not row:
             return False
         else:
             return True
-    except pyodbc.Error as e:
+    except mysql.connector.Error as e:
         print("Error querying data:", e)
         return False
     finally:
@@ -140,8 +136,11 @@ def get_subscribers():
         cursor.execute("SELECT chat_id FROM subscribers")
         rows = cursor.fetchall()
         return rows
-    except pyodbc.Error as e:
+    except mysql.connector.Error as e:
         print("Error querying data:", e)
         return []
     finally:
         conn.close()
+
+if __name__ == "__main__":
+    print(query_data())
